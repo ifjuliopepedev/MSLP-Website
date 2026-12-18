@@ -1,0 +1,61 @@
+---
+// The game's name on an old yellow Brazilian license plate: the one loud element of the site
+interface Props { size?: 'small' | 'large'; }
+const { size = 'large' } = Astro.props;
+---
+<div class:list={['plate', size]} role="img" aria-label="My Sleeper">
+  <span class="state" aria-hidden="true">BRASIL</span>
+  <span class="name" aria-hidden="true">MY SLEEPER</span>
+</div>
+
+<style>
+  .plate {
+    --h: 9.5rem;
+    position: relative;
+    display: inline-grid;
+    grid-template-rows: auto 1fr;
+    justify-items: center;
+    align-items: center;
+    width: min(calc(var(--h) * 2.9), 100%);
+    aspect-ratio: 40 / 13;
+    padding: 0.35em 1.6em 0.5em;
+    background: var(--plate);
+    color: var(--graphite);
+    border: 4px solid var(--graphite);
+    border-radius: 12px;
+    box-shadow: inset 0 0 0 3px var(--plate), inset 0 0 0 5px var(--graphite), 5px 5px 0 var(--graphite);
+    font-family: var(--font);
+    line-height: 1;
+  }
+  /* Rivet holes */
+  .plate::before, .plate::after {
+    content: '';
+    position: absolute; top: 50%;
+    width: 0.7em; height: 0.7em; margin-top: -0.35em;
+    border-radius: 50%;
+    background: var(--primer);
+    box-shadow: inset 1px 1px 0 rgba(0, 0, 0, 0.35);
+  }
+  .plate::before { left: 0.55em; }
+  .plate::after { right: 0.55em; }
+  .state {
+    font-size: 0.85rem; font-weight: 700; letter-spacing: 0.3em;
+    font-variation-settings: 'wdth' 100;
+    padding-top: 0.25em;
+  }
+  .name {
+    font-size: clamp(2.3rem, 7.2vw, 4.6rem);
+    font-weight: 800;
+    font-variation-settings: 'wdth' 62;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+  .plate.small {
+    width: auto; aspect-ratio: auto;
+    padding: 0.15em 0.85em 0.2em;
+    border-width: 2px; border-radius: 6px;
+    box-shadow: inset 0 0 0 2px var(--plate), inset 0 0 0 3px var(--graphite);
+  }
+  .plate.small::before, .plate.small::after, .plate.small .state { display: none; }
+  .plate.small .name { font-size: 1.35rem; letter-spacing: 0.05em; }
+</style>

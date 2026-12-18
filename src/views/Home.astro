@@ -1,0 +1,72 @@
+---
+import Base from '../layouts/Base.astro';
+import Plate from '../components/Plate.astro';
+import Trailer from '../components/Trailer.astro';
+import Gallery from '../components/Gallery.astro';
+import Icon from '../components/Icon.astro';
+import { links } from '../config';
+import { getSteamApp } from '../lib/steam';
+import { t, localePath, type Lang } from '../i18n/strings';
+
+interface Props { lang: Lang; }
+const { lang } = Astro.props;
+const s = t(lang);
+const app = await getSteamApp(lang);
+---
+<Base lang={lang} path="/">
+  <section class="hero wrap">
+    <Plate />
+    <div class="hero-grid">
+      <div class="hero-text">
+        <h1>{s.home.title}</h1>
+        <p class="lead">{s.home.lead}</p>
+        <div class="actions">
+          <a class="button main" href={links.steam}><Icon name="steam" />{s.nav.buy}</a>
+          <a class="button" href={links.discord}><Icon name="discord" />Discord</a>
+        </div>
+        <p class="small note">{s.home.earlyAccess}</p>
+      </div>
+      <Trailer label={s.home.watch} />
+    </div>
+  </section>
+
+  <section class="section band">
+    <div class="wrap">
+      <div class="columns">
+        {s.home.pillars.map((p) => (
+          <div><h3>{p.title}</h3><p>{p.text}</p></div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  {app && app.screenshots.length > 0 && (
+    <section class="section shots">
+      <div class="wrap section-head"><h2>{s.home.screenshots}</h2></div>
+      <Gallery shots={app.screenshots} title={s.home.screenshots} />
+    </section>
+  )}
+
+  <section class="section dark">
+    <div class="wrap mods">
+      <h2>{s.home.modsTitle}</h2>
+      <p class="lead">{s.home.modsText}</p>
+      <div class="actions">
+        <a class="button main" href={localePath(lang, '/mods')}>{s.home.modsCta}</a>
+        <a class="button" href={localePath(lang, '/mods/ai')}>{s.home.aiCta}</a>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .hero { padding-block: clamp(2.5rem, 6vw, 4.5rem) clamp(3rem, 7vw, 5rem); display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(2rem, 4vw, 3rem); }
+  .hero-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(2rem, 4vw, 3.5rem); align-items: start; }
+  .hero-text { display: grid; gap: 1.2rem; }
+  .hero-text h1 { font-size: var(--step-3); }
+  .hero-text .actions { margin-top: 0.6rem; }
+  .note { max-width: 40ch; }
+  @media (max-width: 900px) { .hero-grid { grid-template-columns: 1fr; } }
+  .mods { display: grid; gap: 1.2rem; }
+  .mods h2 { max-width: 20ch; }
+</style>

@@ -1,0 +1,31 @@
+---
+// Screenshots from the Steam store page, read at build time. Nothing renders when Steam was not reachable.
+import type { SteamShot } from '../lib/steam';
+interface Props { shots: SteamShot[]; title: string; }
+const { shots, title } = Astro.props;
+---
+{shots.length > 0 && (
+  <section class="gallery" aria-label={title}>
+    <ul>
+      {shots.map((shot, i) => (
+        <li>
+          <a href={shot.full} target="_blank" rel="noopener">
+            <img src={shot.full} alt={`${title} ${i + 1}`} loading="lazy" width="1920" height="1080" />
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
+)}
+
+<style>
+  .gallery ul {
+    list-style: none; margin: 0; padding: 0 var(--gutter);
+    display: grid; grid-auto-flow: column; grid-auto-columns: min(78vw, 46rem);
+    gap: 1rem; overflow-x: auto; scroll-snap-type: x mandatory;
+    padding-bottom: 1rem;
+    scrollbar-color: var(--graphite) transparent;
+  }
+  .gallery li { scroll-snap-align: start; }
+  .gallery img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border: 2px solid var(--graphite); background: var(--primer-deep); }
+</style>

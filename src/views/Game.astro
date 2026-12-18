@@ -1,0 +1,46 @@
+---
+import Base from '../layouts/Base.astro';
+import Gallery from '../components/Gallery.astro';
+import Icon from '../components/Icon.astro';
+import { links } from '../config';
+import { getSteamApp } from '../lib/steam';
+import { t, type Lang } from '../i18n/strings';
+
+interface Props { lang: Lang; }
+const { lang } = Astro.props;
+const s = t(lang);
+const app = await getSteamApp(lang);
+---
+<Base lang={lang} path="/game" title={s.game.title}>
+  <header class="page-head wrap">
+    <h1>{s.game.title}</h1>
+    <p class="lead">{s.game.lead}</p>
+  </header>
+
+  <section class="wrap topics">
+    {s.game.sections.map((section) => (
+      <article>
+        <h2>{section.title}</h2>
+        <p>{section.text}</p>
+      </article>
+    ))}
+  </section>
+
+  {app && app.screenshots.length > 0 && (
+    <section class="section">
+      <div class="wrap section-head"><h2>{s.game.gallery}</h2></div>
+      <Gallery shots={app.screenshots} title={s.game.gallery} />
+    </section>
+  )}
+
+  <section class="section band">
+    <div class="wrap"><a class="button main" href={links.steam}><Icon name="steam" />{s.nav.buy}</a></div>
+  </section>
+</Base>
+
+<style>
+  .topics { display: grid; padding-bottom: clamp(2rem, 5vw, 4rem); }
+  .topics article { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 1rem 3rem; padding-block: 1.8rem; border-top: 2px solid var(--graphite); }
+  .topics h2 { font-size: var(--step-2); }
+  @media (max-width: 760px) { .topics article { grid-template-columns: 1fr; } }
+</style>

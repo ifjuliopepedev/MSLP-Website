@@ -1,0 +1,9 @@
+---
+// Brand icons from simple-icons, drawn in the current text color
+import { siSteam, siDiscord, siInstagram, siYoutube, siGithub, siFandom } from 'simple-icons';
+
+const icons = { steam: siSteam, discord: siDiscord, instagram: siInstagram, youtube: siYoutube, github: siGithub, wiki: siFandom };
+interface Props { name: keyof typeof icons; }
+const icon = icons[Astro.props.name];
+---
+<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d={icon.path} /></svg>

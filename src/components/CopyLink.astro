@@ -1,0 +1,40 @@
+---
+interface Props { url: string; label: string; copy: string; copied: string; }
+const { url, label, copy, copied } = Astro.props;
+---
+<div class="copy-link">
+  <label for="ai-link">{label}</label>
+  <div class="row">
+    <input id="ai-link" type="text" readonly value={url} />
+    <button type="button" class="button main" data-copied={copied}>{copy}</button>
+  </div>
+  <p class="status small" role="status" aria-live="polite"></p>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>('.copy-link').forEach((box) => {
+    const input = box.querySelector('input')!;
+    const button = box.querySelector('button')!;
+    const status = box.querySelector('.status')!;
+    input.addEventListener('focus', () => input.select());
+    button.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(input.value); }
+      catch { input.select(); document.execCommand('copy'); }
+      status.textContent = button.dataset.copied ?? '';
+    });
+  });
+</script>
+
+<style>
+  .copy-link { display: grid; gap: 0.6rem; max-width: 52rem; }
+  label { font-weight: 700; font-variation-settings: 'wdth' 108; }
+  .row { display: flex; gap: 0.7rem; flex-wrap: wrap; }
+  input {
+    flex: 1 1 22rem; min-width: 0;
+    padding: 0.75em 0.9em;
+    font: inherit; font-size: var(--step--1); font-variation-settings: 'wdth' 90;
+    color: var(--graphite); background: var(--primer-light);
+    border: 2px solid var(--graphite); border-radius: 6px;
+  }
+  .status { min-height: 1.4em; }
+</style>

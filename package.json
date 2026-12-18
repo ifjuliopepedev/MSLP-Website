@@ -1,0 +1,16 @@
+{
+  "name": "mslp-website",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
+    "astro": "^7.5.2",
+    "marked": "^18.4.2",
+    "simple-icons": "^16.41.0"
+  }
+}

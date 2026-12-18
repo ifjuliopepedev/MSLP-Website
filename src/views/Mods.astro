@@ -1,0 +1,43 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import { links } from '../config';
+import { t, localePath, type Lang } from '../i18n/strings';
+
+interface Props { lang: Lang; }
+const { lang } = Astro.props;
+const s = t(lang);
+---
+<Base lang={lang} path="/mods" title={s.mods.title}>
+  <header class="page-head wrap">
+    <h1>{s.mods.title}</h1>
+    <p class="lead">{s.mods.lead}</p>
+  </header>
+
+  <section class="wrap paths">
+    <div class="columns">
+      {s.mods.paths.map((p) => (
+        <div><h2 class="path-title">{p.title}</h2><p>{p.text}</p></div>
+      ))}
+    </div>
+  </section>
+
+  <section class="section band">
+    <div class="wrap">
+      <div class="section-head"><h2>{s.mods.startTitle}</h2></div>
+      <ol class="steps">
+        {s.mods.steps.map((step) => <li><p>{step}</p></li>)}
+      </ol>
+      <div class="actions">
+        <a class="button main" href={links.modCreatorZip}>{s.mods.download}</a>
+        <a class="button" href={links.modCreator}><Icon name="github" />{s.mods.github}</a>
+        <a class="button" href={localePath(lang, '/mods/ai')}>{s.mods.aiCta}</a>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .paths { padding-bottom: clamp(3rem, 7vw, 5rem); }
+  .path-title { font-size: var(--step-2); }
+</style>

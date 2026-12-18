@@ -1,0 +1,48 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import { links } from '../config';
+import { getWorkshopItems } from '../lib/steam';
+import { t, type Lang } from '../i18n/strings';
+
+interface Props { lang: Lang; }
+const { lang } = Astro.props;
+const s = t(lang);
+const items = await getWorkshopItems();
+const number = new Intl.NumberFormat(lang === 'pt' ? 'pt-BR' : 'en-US');
+---
+<Base lang={lang} path="/workshop" title={s.workshop.title} description={s.workshop.lead}>
+  <header class="page-head wrap">
+    <h1>{s.workshop.title}</h1>
+    <p class="lead">{s.workshop.lead}</p>
+    <div class="actions"><a class="button main" href={links.workshop}><Icon name="steam" />{s.workshop.open}</a></div>
+  </header>
+
+  <section class="wrap items-section">
+    {items.length > 0
+      ? (
+        <ul class="items">
+          {items.map((item) => (
+            <li>
+              <a href={`https://steamcommunity.com/sharedfiles/filedetails/?id=${item.id}`}>
+                <img src={item.preview} alt="" loading="lazy" width="640" height="360" />
+                <span class="item-title">{item.title}</span>
+              </a>
+              <span class="small">{number.format(item.subscriptions)} {s.workshop.subscribers}</span>
+            </li>
+          ))}
+        </ul>
+      )
+      : <p><a href={links.workshop}>{s.workshop.empty}</a></p>}
+  </section>
+</Base>
+
+<style>
+  .items-section { padding-bottom: clamp(3rem, 7vw, 5rem); }
+  .items { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 2rem 1.5rem; }
+  .items li { display: grid; gap: 0.4rem; align-content: start; }
+  .items a { display: grid; gap: 0.6rem; color: var(--graphite); text-decoration: none; }
+  .items a:hover .item-title { text-decoration: underline; }
+  .items img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border: 2px solid var(--graphite); background: var(--primer-deep); }
+  .item-title { font-weight: 700; font-variation-settings: 'wdth' 108; }
+</style>
