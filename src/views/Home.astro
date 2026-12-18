@@ -12,7 +12,7 @@ const { lang } = Astro.props;
 const s = t(lang).home;
 const app = await getSteamApp(lang);
 const shots = (app?.screenshots ?? []).slice(0, 5);
-const workshop = (await getWorkshopItems()).slice(0, 4);
+const workshop = await getWorkshopItems();
 const docs = await getDocs();
 const number = new Intl.NumberFormat(lang === 'pt' ? 'pt-BR' : 'en-US');
 
@@ -95,11 +95,11 @@ const topics = [
         <a href={links.workshop} target="_blank" rel="noopener"><strong>{s.workshopAll}</strong></a>
       </div>
       {workshop.length > 0 && (
-        <ul class="grid workshop" style="--min: 220px">
+        <ul class="grid workshop" style="--min: 180px">
           {workshop.map((item) => (
             <li>
               <a href={`https://steamcommunity.com/sharedfiles/filedetails/?id=${item.id}`} target="_blank" rel="noopener">
-                <img src={item.preview} alt="" loading="lazy" width="640" height="360" />
+                <img src={item.preview} alt="" loading="lazy" width="512" height="512" />
                 <strong>{item.title}</strong>
               </a>
               <span class="small muted">{number.format(item.subscriptions)} {s.subscribers}</span>
@@ -141,5 +141,5 @@ const topics = [
   .narrow { flex: 1 1 280px; min-width: 0; }
   .workshop li { display: flex; flex-direction: column; gap: 6px; }
   .workshop a { display: flex; flex-direction: column; gap: 8px; color: var(--ink); text-decoration: none; }
-  .workshop img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; background: #dfe2e8; }
+  .workshop img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 6px; background: #dfe2e8; }
 </style>

@@ -33,7 +33,10 @@ async function fetchApp(lang: 'en' | 'pt'): Promise<SteamApp | null> {
   }
 }
 
-// Most popular Workshop items. Needs a Steam Web API key in STEAM_WEB_API_KEY (Vercel > Settings > Environment Variables).
+// Most subscribed Workshop items, read at build time (each Vercel build refreshes them). With a Steam Web API key in
+// STEAM_WEB_API_KEY (Vercel > Settings > Environment Variables) the official query is used; without one, the ids come
+// from the public Workshop page and their details from GetPublishedFileDetails, which needs no key.
+const WORKSHOP_COUNT = 8;
 let workshopCache: Promise<WorkshopItem[]> | null = null;
 export function getWorkshopItems(): Promise<WorkshopItem[]> {
   workshopCache ??= fetchWorkshop();
@@ -42,24 +45,53 @@ export function getWorkshopItems(): Promise<WorkshopItem[]> {
 
 async function fetchWorkshop(): Promise<WorkshopItem[]> {
   const key = import.meta.env.STEAM_WEB_API_KEY ?? process.env.STEAM_WEB_API_KEY;
-  if (!key) return [];
-  const params = new URLSearchParams({
-    key, appid: String(STEAM_APP_ID), query_type: '0', numperpage: '12',
-    return_previews: 'true', return_short_description: 'true', return_metadata: 'true',
-  });
   try {
-    const res = await fetch(`https://api.steampowered.com/IPublishedFileService/QueryFiles/v1/?${params}`, { signal: AbortSignal.timeout(10000) });
-    if (!res.ok) return [];
-    const json = await res.json();
-    return (json?.response?.publishedfiledetails ?? []).map((f: any) => ({
-      id: f.publishedfileid,
-      title: f.title,
-      preview: f.preview_url,
-      description: f.short_description ?? '',
-      subscriptions: f.subscriptions ?? 0,
-    }));
-  } catch {
-    console.warn('[steam] Workshop not reachable.');
+    const items = key ? await queryWithKey(key) : await queryWithoutKey();
+    if (!items.length) console.warn('[steam] No Workshop items found.');
+    return items;
+  } catch (e) {
+    console.warn('[steam] Workshop not reachable:', (e as Error).message);
     return [];
   }
+}
+
+const toItem = (f: any): WorkshopItem => ({
+  id: String(f.publishedfileid),
+  title: f.title ?? '',
+  preview: f.preview_url ?? '',
+  description: f.short_description ?? '',
+  subscriptions: Number(f.lifetime_subscriptions ?? f.subscriptions ?? 0),
+});
+
+async function queryWithKey(key: string): Promise<WorkshopItem[]> {
+  const params = new URLSearchParams({
+    key, appid: String(STEAM_APP_ID), query_type: '9', numperpage: String(WORKSHOP_COUNT), // 9 = most subscribed
+    return_previews: 'true', return_short_description: 'true',
+  });
+  const res = await fetch(`https://api.steampowered.com/IPublishedFileService/QueryFiles/v1/?${params}`, { signal: AbortSignal.timeout(10000) });
+  if (!res.ok) throw new Error(`QueryFiles ${res.status}`);
+  const json = await res.json();
+  return (json?.response?.publishedfiledetails ?? []).filter((f: any) => f.result === 1 || f.result === undefined).map(toItem);
+}
+
+async function queryWithoutKey(): Promise<WorkshopItem[]> {
+  const page = `https://steamcommunity.com/workshop/browse/?appid=${STEAM_APP_ID}&browsesort=totaluniquesubscribers&section=readytouseitems&actualsort=totaluniquesubscribers&p=1`;
+  const html = await (await fetch(page, { signal: AbortSignal.timeout(10000), headers: { 'Accept-Language': 'en' } })).text();
+  const ids: string[] = [];
+  for (const m of html.matchAll(/sharedfiles\/filedetails\/\?id=(\d+)/g)) {
+    if (!ids.includes(m[1])) ids.push(m[1]);
+    if (ids.length >= WORKSHOP_COUNT) break;
+  }
+  if (!ids.length) return [];
+
+  const body = new URLSearchParams({ itemcount: String(ids.length) });
+  ids.forEach((id, i) => body.append(`publishedfileids[${i}]`, id));
+  const res = await fetch('https://api.steampowered.com/ISteamRemoteStorage/GetPublishedFileDetails/v1/', {
+    method: 'POST', body, signal: AbortSignal.timeout(10000),
+  });
+  if (!res.ok) throw new Error(`GetPublishedFileDetails ${res.status}`);
+  const json = await res.json();
+  const details = (json?.response?.publishedfiledetails ?? []).filter((f: any) => f.result === 1);
+  // The page's order is the ranking; the details come back in the same order, but sort to be safe
+  return details.map(toItem).sort((a: WorkshopItem, b: WorkshopItem) => ids.indexOf(a.id) - ids.indexOf(b.id));
 }
