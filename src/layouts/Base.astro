@@ -1,29 +1,14 @@
 ---
 import '../styles/global.css';
-import Plate from '../components/Plate.astro';
-import Icon from '../components/Icon.astro';
-import { links } from '../config';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
 import { t, localePath, type Lang } from '../i18n/strings';
 
-interface Props { lang: Lang; title?: string; description?: string; path: string; }
-const { lang, title, description, path } = Astro.props;
+interface Props { lang: Lang; path: string; active: 'game' | 'mods' | 'docs'; title?: string; description?: string; }
+const { lang, path, active, title, description } = Astro.props;
 const s = t(lang);
 const fullTitle = title ? `${title} | My Sleeper` : 'My Sleeper';
-const other: Lang = lang === 'en' ? 'pt' : 'en';
-const nav = [
-  { href: '/game', label: s.nav.game },
-  { href: '/mods', label: s.nav.mods },
-  { href: '/mods/ai', label: s.nav.ai },
-  { href: '/workshop', label: s.nav.workshop },
-];
-const social = [
-  { href: links.discord, label: 'Discord', icon: 'discord' },
-  { href: links.youtube, label: 'YouTube', icon: 'youtube' },
-  { href: links.instagram, label: 'Instagram', icon: 'instagram' },
-  { href: links.wiki, label: s.footer.wiki, icon: 'wiki' },
-  { href: links.steam, label: 'Steam', icon: 'steam' },
-] as const;
-const canonical = new URL(localePath(lang, path), Astro.site);
+const docs = path.startsWith('/docs');
 ---
 <!doctype html>
 <html lang={lang === 'pt' ? 'pt-BR' : 'en'}>
@@ -32,44 +17,19 @@ const canonical = new URL(localePath(lang, path), Astro.site);
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
     <meta name="description" content={description ?? s.meta.description} />
-    <link rel="canonical" href={canonical} />
-    <link rel="alternate" hreflang="en" href={new URL(localePath('en', path), Astro.site)} />
-    <link rel="alternate" hreflang="pt-BR" href={new URL(localePath('pt', path), Astro.site)} />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="canonical" href={new URL(path, Astro.site)} />
+    {!docs && <link rel="alternate" hreflang="en" href={new URL(localePath('en', path), Astro.site)} />}
+    {!docs && <link rel="alternate" hreflang="pt-BR" href={new URL(localePath('pt', path), Astro.site)} />}
+    <link rel="icon" href="/favicon.png" type="image/png" />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description ?? s.meta.description} />
-    <meta property="og:type" content="website" />
-    <meta name="theme-color" content="#c4c6be" />
+    <meta property="og:image" content={new URL('/images/logo.webp', Astro.site)} />
+    <meta name="theme-color" content="#1a1e32" />
   </head>
   <body>
-    <header class="site-header">
-      <div class="wrap">
-        <a class="home-link" href={localePath(lang, '/')}><Plate size="small" /></a>
-        <nav aria-label="Main">
-          {nav.map((item) => (
-            <a href={localePath(lang, item.href)} aria-current={path === item.href ? 'page' : undefined}>{item.label}</a>
-          ))}
-        </nav>
-        <div class="end">
-          <a class="lang" href={localePath(other, path)} hreflang={other === 'pt' ? 'pt-BR' : 'en'}>{s.nav.language}</a>
-          <a class="button main buy" href={links.steam}><Icon name="steam" />{s.nav.buy}</a>
-        </div>
-      </div>
-    </header>
-
-    <main>
-      <slot />
-    </main>
-
-    <footer class="footer">
-      <div class="wrap">
-        <ul class="social">
-          {social.map((item) => (
-            <li><a href={item.href} rel="noopener"><Icon name={item.icon} />{item.label}</a></li>
-          ))}
-        </ul>
-        <p class="small">© {new Date().getFullYear()} {s.footer.made}</p>
-      </div>
-    </footer>
+    <Header lang={lang} active={active} path={path} />
+    <div class="early-access"><p class="wrap"><strong>{s.earlyAccess[0]}</strong> {s.earlyAccess[1]}</p></div>
+    <main><slot /></main>
+    <Footer lang={lang} />
   </body>
 </html>

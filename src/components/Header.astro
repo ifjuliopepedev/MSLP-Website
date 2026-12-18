@@ -1,0 +1,27 @@
+---
+import SteamButton from './SteamButton.astro';
+import { t, localePath, type Lang } from '../i18n/strings';
+interface Props { lang: Lang; active: 'game' | 'mods' | 'docs'; path: string; }
+const { lang, active, path } = Astro.props;
+const s = t(lang).nav;
+const other: Lang = lang === 'en' ? 'pt' : 'en';
+const nav = [
+  { id: 'game', href: localePath(lang, '/'), label: s.game },
+  { id: 'mods', href: localePath(lang, '/mods'), label: s.mods },
+  { id: 'docs', href: '/docs', label: s.docs },
+];
+// Docs are English only: the language link there goes to the other home
+const otherHref = path.startsWith('/docs') ? localePath(other, '/') : localePath(other, path);
+---
+<header class="site-header">
+  <div class="wrap">
+    <a class="logo" href={localePath(lang, '/')}><img src="/images/logo.webp" alt="My Sleeper" width="1200" height="504" /></a>
+    <nav aria-label="Main">
+      {nav.map((n) => <a href={n.href} aria-current={n.id === active ? 'page' : undefined}>{n.label}</a>)}
+    </nav>
+    <div class="end">
+      <a class="lang" href={otherHref} hreflang={other === 'pt' ? 'pt-BR' : 'en'} title={s.otherLabel}>{s.other}</a>
+      <SteamButton lang={lang} />
+    </div>
+  </div>
+</header>

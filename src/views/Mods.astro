@@ -1,43 +1,108 @@
 ---
 import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
-import { links } from '../config';
+import { links, aiDocs, UNITY_VERSION } from '../config';
+import { getDocs } from '../lib/docs';
 import { t, localePath, type Lang } from '../i18n/strings';
 
 interface Props { lang: Lang; }
 const { lang } = Astro.props;
-const s = t(lang);
+const s = t(lang).mods;
+const docs = await getDocs();
 ---
-<Base lang={lang} path="/mods" title={s.mods.title}>
-  <header class="page-head wrap">
-    <h1>{s.mods.title}</h1>
-    <p class="lead">{s.mods.lead}</p>
-  </header>
-
-  <section class="wrap paths">
-    <div class="columns">
-      {s.mods.paths.map((p) => (
-        <div><h2 class="path-title">{p.title}</h2><p>{p.text}</p></div>
+<Base lang={lang} path={localePath(lang, '/mods')} active="mods" title={s.title} description={s.lead}>
+  <section class="wrap intro">
+    <h1>{s.title}</h1>
+    <p class="lead">{s.lead}</p>
+    <div class="paths">
+      {s.paths.map((p, i) => (
+        <div class:list={['path', { ai: i === 2 }]}>
+          <h3>{p.title}</h3>
+          <p>{p.text}</p>
+          <a href={p.href}>{p.link}</a>
+        </div>
       ))}
     </div>
   </section>
 
-  <section class="section band">
-    <div class="wrap">
-      <div class="section-head"><h2>{s.mods.startTitle}</h2></div>
-      <ol class="steps">
-        {s.mods.steps.map((step) => <li><p>{step}</p></li>)}
-      </ol>
-      <div class="actions">
-        <a class="button main" href={links.modCreatorZip}>{s.mods.download}</a>
-        <a class="button" href={links.modCreator}><Icon name="github" />{s.mods.github}</a>
-        <a class="button" href={localePath(lang, '/mods/ai')}>{s.mods.aiCta}</a>
+  <section class="wrap start">
+    <div class="steps-box">
+      <h2>{s.startTitle}</h2>
+      <ol class="steps">{s.steps.map((step) => <li set:html={step} />)}</ol>
+    </div>
+    <aside class="creator">
+      <h3>{s.creatorTitle}</h3>
+      <p class="small">{s.creatorText}</p>
+      <dl>
+        <dt>{s.unity}</dt><dd>{UNITY_VERSION.name.replace('Unity ', '')} ({UNITY_VERSION.build})</dd>
+        {docs?.apiVersion && <><dt>{s.modApi}</dt><dd>{s.version} {docs.apiVersion}</dd></>}
+        {docs?.gameVersion && <><dt>{s.game}</dt><dd>{docs.gameVersion}</dd></>}
+      </dl>
+      <a class="button primary" href={links.modCreator} target="_blank" rel="noopener"><Icon name="github" />{s.github}</a>
+      <p class="small muted">{s.githubNote}</p>
+    </aside>
+  </section>
+
+  <section id="ai" class="section dark">
+    <div class="wrap ai">
+      <div class="ai-text">
+        <h2>{s.aiTitle}</h2>
+        <p>{s.aiText}</p>
+        <p class="small tip">{s.aiTip}</p>
+      </div>
+      <div class="ai-link">
+        <label for="ai-link">{s.aiLabel}</label>
+        <div class="copy">
+          <input id="ai-link" type="text" readonly value={aiDocs.index} />
+          <button type="button" class="button primary" data-copied={s.copied}>{s.copy}</button>
+        </div>
+        <p class="small status" role="status" aria-live="polite"></p>
+        <a class="small" href={aiDocs.browse} target="_blank" rel="noopener">{s.aiBrowse}</a>
       </div>
     </div>
   </section>
+
+  <section class="wrap share">
+    <p><Fragment set:html={s.share} /> <a href={links.workshop} target="_blank" rel="noopener">{s.workshop}</a>.</p>
+  </section>
 </Base>
 
+<script>
+  const input = document.querySelector<HTMLInputElement>('#ai-link');
+  const button = document.querySelector<HTMLButtonElement>('.copy button');
+  const status = document.querySelector('.ai-link .status');
+  input?.addEventListener('focus', () => input.select());
+  button?.addEventListener('click', async () => {
+    if (!input) return;
+    try { await navigator.clipboard.writeText(input.value); }
+    catch { input.select(); document.execCommand('copy'); }
+    if (status) status.textContent = button.dataset.copied ?? '';
+  });
+</script>
+
 <style>
-  .paths { padding-bottom: clamp(3rem, 7vw, 5rem); }
-  .path-title { font-size: var(--step-2); }
+  .intro { padding-block: 56px 32px; display: flex; flex-direction: column; gap: 16px; }
+  .paths { display: flex; flex-wrap: wrap; gap: 28px; margin-top: 24px; }
+  .path { flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 16px; border-top: 3px solid var(--navy); }
+  .path.ai { border-top-color: var(--red); }
+  .path p { font-size: 15px; }
+  .path a { font-weight: 600; font-size: 15px; }
+  .start { display: flex; flex-wrap: wrap; gap: 40px; padding-block: 24px 56px; }
+  .steps-box { flex: 3 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+  .steps { list-style: none; margin: 0; padding: 0; counter-reset: step; }
+  .steps li { counter-increment: step; display: flex; gap: 16px; padding: 14px 0; border-top: 1px solid var(--line); }
+  .steps li::before { content: counter(step); font-family: var(--display); font-weight: 700; font-size: 22px; color: var(--red); width: 24px; flex: none; line-height: 1.2; }
+  .creator { flex: 2 1 320px; min-width: 0; align-self: start; padding: 24px; background: var(--white); border: 1px solid var(--line); border-radius: 10px; display: flex; flex-direction: column; gap: 14px; }
+  .creator dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; font-size: 14px; }
+  .creator dt { color: var(--muted); }
+  .creator dd { margin: 0; font-weight: 600; }
+  .ai { display: flex; flex-wrap: wrap; gap: 40px; padding-block: 56px; }
+  .ai-text { flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+  .tip { color: #aeb3c2; }
+  .ai-link { flex: 1 1 460px; min-width: 0; display: flex; flex-direction: column; gap: 10px; align-self: center; }
+  .ai-link label { font-weight: 600; color: #fff; }
+  .copy { display: flex; flex-wrap: wrap; gap: 10px; }
+  .copy input { flex: 1 1 260px; min-width: 0; font-family: var(--mono); font-size: 13px; padding: 12px; border-radius: 8px; border: 1px solid #4a5170; background: #252a44; color: #e6e8ef; }
+  .ai-link .status { min-height: 1.4em; color: #aeb3c2; }
+  .share { padding-block: 40px 56px; }
 </style>

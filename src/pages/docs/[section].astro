@@ -1,0 +1,35 @@
+---
+import Docs from '../../layouts/Docs.astro';
+import { getDocs, type GuideSection } from '../../lib/docs';
+import { renderMarkdown } from '../../lib/markdown';
+
+export async function getStaticPaths() {
+  const docs = await getDocs();
+  const guide = docs?.guide ?? [];
+  return guide.map((section, i) => ({
+    params: { section: section.slug },
+    props: { section, prev: guide[i - 1] ?? null, next: guide[i + 1] ?? null },
+  }));
+}
+
+interface Props { section: GuideSection; prev: GuideSection | null; next: GuideSection | null; }
+const { section, prev, next } = Astro.props;
+const { html, headings } = await renderMarkdown(section.markdown);
+const title = section.title.replace(/\s*\(.*\)/, '');
+---
+<Docs title={title} path={`/docs/${section.slug}`} current={section.slug} toc={headings}
+  crumbs={[{ label: 'Docs', href: '/docs' }, { label: 'Guide' }, { label: title }]}>
+  <h1>{section.title}</h1>
+  <div class="md" set:html={html} />
+  <nav class="pager" aria-label="Guide pages">
+    {prev ? <a href={`/docs/${prev.slug}`}><span class="small muted">Previous</span><strong>{prev.title.replace(/\s*\(.*\)/, '')}</strong></a> : <a href="/docs"><span class="small muted">Previous</span><strong>Getting started</strong></a>}
+    {next ? <a class="end" href={`/docs/${next.slug}`}><span class="small muted">Next</span><strong>{next.title.replace(/\s*\(.*\)/, '')}</strong></a> : <a class="end" href="/docs/api"><span class="small muted">Next</span><strong>API reference</strong></a>}
+  </nav>
+</Docs>
+
+<style>
+  .md { display: flex; flex-direction: column; gap: 16px; }
+  .pager { display: flex; justify-content: space-between; gap: 16px; padding-top: 18px; margin-top: 12px; border-top: 1px solid var(--line); }
+  .pager a { display: flex; flex-direction: column; text-decoration: none; }
+  .pager .end { align-items: end; text-align: right; }
+</style>

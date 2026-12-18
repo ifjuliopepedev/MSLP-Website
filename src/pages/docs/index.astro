@@ -1,0 +1,44 @@
+---
+import Docs from '../../layouts/Docs.astro';
+import Icon from '../../components/Icon.astro';
+import { getDocs } from '../../lib/docs';
+import { links, UNITY_VERSION } from '../../config';
+
+const docs = await getDocs();
+const next = docs?.guide ?? [];
+const toc = [
+  { id: 'requirements', text: 'Requirements' },
+  { id: 'install', text: 'Install' },
+  { id: 'next', text: 'Where to go next' },
+];
+---
+<Docs title="Getting started" path="/docs" current="start" toc={toc} crumbs={[{ label: 'Docs' }]}
+  description="Install Unity and the MSLP Mod Creator, and make your first My Sleeper mod.">
+  <h1>Getting started</h1>
+  <p class="lead">Mods for My Sleeper are made in Unity with the MSLP Mod Creator: a free project with the game's API, editor tools and the exporter. A mod can be content made in the editor, C# scripts, or both.</p>
+
+  <h2 id="requirements">Requirements</h2>
+  <ul>
+    <li><strong>{UNITY_VERSION.name} ({UNITY_VERSION.build})</strong>, installed from Unity Hub. Other versions are not supported.</li>
+    <li>The MSLP Mod Creator, from GitHub.</li>
+    <li>My Sleeper on Steam, to test your mods.</li>
+  </ul>
+
+  <h2 id="install">Install</h2>
+  <ol>
+    <li>In Unity Hub, install <strong>{UNITY_VERSION.name} ({UNITY_VERSION.build})</strong>.</li>
+    <li>Open the <a href={links.modCreator} target="_blank" rel="noopener">Mod Creator on GitHub</a>, choose <strong>Code &gt; Download ZIP</strong> and unzip it, or clone it with Git.</li>
+    <li>In Unity Hub, choose <strong>Add &gt; Add project from disk</strong> and pick the folder.</li>
+    <li>Open the project. The <strong>Getting Started</strong> window walks you through your first mod.</li>
+    <li>Export with <strong>My Sleeper &gt; Mod Creator</strong>: you get one <code>.mslp</code> file. Test it in <code>Documents/My Sleeper/Mods</code>, then publish it to the Workshop from the same window.</li>
+  </ol>
+  <p><a class="button primary" href={links.modCreator} target="_blank" rel="noopener"><Icon name="github" />Get the Mod Creator on GitHub</a></p>
+
+  <h2 id="next">Where to go next</h2>
+  <div class="grid" style="--min: 240px">
+    {next.slice(0, 6).map((g) => (
+      <a class="card" href={`/docs/${g.slug}`}><span class="title">{g.title.replace(/\s*\(.*\)/, '')}</span></a>
+    ))}
+    <a class="card" href="/docs/api"><span class="title">API reference</span><span class="text">Every class, method and field a mod can use.</span></a>
+  </div>
+</Docs>

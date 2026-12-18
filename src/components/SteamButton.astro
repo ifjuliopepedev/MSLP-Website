@@ -1,0 +1,12 @@
+---
+import Icon from './Icon.astro';
+import { links } from '../config';
+import { t, type Lang } from '../i18n/strings';
+interface Props { lang: Lang; }
+const s = t(Astro.props.lang).steam;
+---
+<a class="steam" href={links.steam} target="_blank" rel="noopener">
+  <Icon name="steam" />
+  <span class="label"><strong>{s.buy}</strong><span>{s.sub}</span></span>
+  <span class="arrow" aria-hidden="true">↗</span>
+</a>

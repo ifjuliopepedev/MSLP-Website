@@ -1,0 +1,20 @@
+---
+import Docs from '../../../layouts/Docs.astro';
+import { getDocs } from '../../../lib/docs';
+
+const docs = await getDocs();
+const systems = docs?.systems ?? [];
+const total = systems.reduce((n, s) => n + s.types.length, 0);
+---
+<Docs title="API reference" path="/docs/api" current="api" crumbs={[{ label: 'Docs', href: '/docs' }, { label: 'API reference' }]}>
+  <h1>API reference</h1>
+  <p class="lead">Every type a mod can use: {total} classes, structs, interfaces and enums, grouped by system. Generated from the game project{docs?.gameVersion ? ` (game ${docs.gameVersion}, Mod API ${docs.apiVersion})` : ''}, with the comments written in its source.</p>
+  <div class="grid" style="--min: 240px">
+    {systems.map((s) => (
+      <a class="card" href={`/docs/api/${s.slug}`}>
+        <span class="title">{s.title}</span>
+        <span class="text">{s.types.length} types: {s.types.slice(0, 4).map((t) => t.shortName).join(', ')}{s.types.length > 4 ? '...' : ''}</span>
+      </a>
+    ))}
+  </div>
+</Docs>

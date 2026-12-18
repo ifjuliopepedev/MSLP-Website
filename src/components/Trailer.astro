@@ -1,12 +1,12 @@
 ---
-// YouTube without loading YouTube: a still and a play button, the player only after a click
+// YouTube only loads after a click: a still and a play button until then
 import { trailer } from '../config';
 interface Props { label: string; }
 const { label } = Astro.props;
 const embed = `https://www.youtube-nocookie.com/embed/${trailer.id}?autoplay=1&start=${trailer.start}&rel=0`;
 ---
 <div class="trailer" data-embed={embed}>
-  <img src={`https://i.ytimg.com/vi/${trailer.id}/maxresdefault.jpg`} alt="" loading="eager" width="1280" height="720" />
+  <img src={`https://i.ytimg.com/vi/${trailer.id}/maxresdefault.jpg`} alt="" width="1280" height="720" />
   <button type="button" class="play"><span class="icon" aria-hidden="true"></span>{label}</button>
 </div>
 
@@ -24,22 +24,14 @@ const embed = `https://www.youtube-nocookie.com/embed/${trailer.id}?autoplay=1&s
 </script>
 
 <style>
-  .trailer {
-    position: relative; aspect-ratio: 16 / 9;
-    background: var(--graphite);
-    border: 2px solid var(--graphite);
-    overflow: hidden;
-  }
+  .trailer { position: relative; aspect-ratio: 16 / 9; background: var(--navy); border-radius: 10px; overflow: hidden; }
   .trailer img, .trailer :global(iframe) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border: 0; }
   .play {
-    position: absolute; left: 1rem; bottom: 1rem;
-    display: inline-flex; align-items: center; gap: 0.6em;
-    padding: 0.6em 1em;
-    border: 2px solid var(--graphite); border-radius: 6px;
-    background: var(--plate); color: var(--graphite);
-    font: inherit; font-weight: 700; cursor: pointer;
-    box-shadow: 3px 3px 0 var(--graphite);
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    display: inline-flex; align-items: center; gap: 10px; padding: 12px 20px;
+    border: 0; border-radius: 999px; background: var(--red); color: #fff;
+    font: inherit; font-weight: 600; cursor: pointer; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
   }
-  .play:hover { background: #f7d040; }
-  .icon { width: 0; height: 0; border-style: solid; border-width: 0.45em 0 0.45em 0.75em; border-color: transparent transparent transparent currentColor; }
+  .play:hover { background: var(--red-dark); }
+  .icon { width: 0; height: 0; border-style: solid; border-width: 7px 0 7px 12px; border-color: transparent transparent transparent currentColor; }
 </style>

@@ -1,72 +1,145 @@
 ---
 import Base from '../layouts/Base.astro';
-import Plate from '../components/Plate.astro';
+import SteamButton from '../components/SteamButton.astro';
 import Trailer from '../components/Trailer.astro';
-import Gallery from '../components/Gallery.astro';
-import Icon from '../components/Icon.astro';
 import { links } from '../config';
-import { getSteamApp } from '../lib/steam';
+import { getSteamApp, getWorkshopItems } from '../lib/steam';
+import { getDocs } from '../lib/docs';
 import { t, localePath, type Lang } from '../i18n/strings';
 
 interface Props { lang: Lang; }
 const { lang } = Astro.props;
-const s = t(lang);
+const s = t(lang).home;
 const app = await getSteamApp(lang);
+const shots = (app?.screenshots ?? []).slice(0, 5);
+const workshop = (await getWorkshopItems()).slice(0, 4);
+const docs = await getDocs();
+const number = new Intl.NumberFormat(lang === 'pt' ? 'pt-BR' : 'en-US');
+
+// Doc entry points: guide pages when published, plus the API reference
+const guide = docs?.guide ?? [];
+const pick = (slug: string) => guide.find((g) => g.slug === slug);
+const topics = [
+  { title: lang === 'pt' ? 'Começar' : 'Getting started', text: lang === 'pt' ? 'Instale a Unity 6.7 LTS, abra o Mod Creator e exporte seu primeiro mod.' : 'Install Unity 6.7 LTS, open the Mod Creator and export your first mod.', href: '/docs' },
+  { title: pick('script-kinds')?.title ?? 'Script kinds', text: 'ModBehaviour, ModMonoBehaviour and plain components.', href: '/docs/script-kinds' },
+  { title: pick('common-tasks')?.title ?? 'Common tasks', text: lang === 'pt' ? 'Jogador, dinheiro, tempo, itens, saves e idiomas.' : 'The player, money, time, items, saves and languages.', href: '/docs/common-tasks' },
+  { title: pick('examples')?.title ?? 'Examples', text: lang === 'pt' ? 'Mods completos para copiar e adaptar.' : 'Complete mods to copy and adapt.', href: '/docs/examples' },
+  { title: pick('security-rules')?.title.replace(/\s*\(.*\)/, '') ?? 'Security rules', text: lang === 'pt' ? 'O que o jogo bloqueia no código de um mod.' : 'What the game blocks in a mod\'s code.', href: '/docs/security-rules' },
+  { title: lang === 'pt' ? 'Referência do API' : 'API reference', text: docs ? `${docs.systems.reduce((n, x) => n + x.types.length, 0)} ${lang === 'pt' ? 'classes, com métodos, campos e comentários.' : 'classes, with methods, fields and comments.'}` : '', href: '/docs/api' },
+];
 ---
-<Base lang={lang} path="/">
-  <section class="hero wrap">
-    <Plate />
-    <div class="hero-grid">
-      <div class="hero-text">
-        <h1>{s.home.title}</h1>
-        <p class="lead">{s.home.lead}</p>
-        <div class="actions">
-          <a class="button main" href={links.steam}><Icon name="steam" />{s.nav.buy}</a>
-          <a class="button" href={links.discord}><Icon name="discord" />Discord</a>
-        </div>
-        <p class="small note">{s.home.earlyAccess}</p>
+<Base lang={lang} path={localePath(lang, '/')} active="game">
+  <section class="wrap hero">
+    <div class="hero-text">
+      <img class="hero-logo" src="/images/logo.webp" alt="My Sleeper" width="1200" height="504" />
+      <h1>{s.title}</h1>
+      <p class="lead">{s.lead}</p>
+      <div class="actions">
+        <SteamButton lang={lang} />
+        <a class="button" href="/docs">{s.docs}</a>
       </div>
-      <Trailer label={s.home.watch} />
     </div>
+    <div class="hero-video"><Trailer label={s.watch} /></div>
   </section>
 
-  <section class="section band">
-    <div class="wrap">
-      <div class="columns">
-        {s.home.pillars.map((p) => (
-          <div><h3>{p.title}</h3><p>{p.text}</p></div>
+  {shots.length > 0 && (
+    <section class="wrap shots">
+      <ul class="grid" style="--min: 170px">
+        {shots.map((shot, i) => (
+          <li><a href={shot.full} target="_blank" rel="noopener"><img src={shot.thumb} alt={`My Sleeper ${i + 1}`} loading="lazy" width="600" height="338" /></a></li>
         ))}
-      </div>
-    </div>
-  </section>
-
-  {app && app.screenshots.length > 0 && (
-    <section class="section shots">
-      <div class="wrap section-head"><h2>{s.home.screenshots}</h2></div>
-      <Gallery shots={app.screenshots} title={s.home.screenshots} />
+      </ul>
+      <p class="small muted">{s.shotsNote}</p>
     </section>
   )}
 
-  <section class="section dark">
-    <div class="wrap mods">
-      <h2>{s.home.modsTitle}</h2>
-      <p class="lead">{s.home.modsText}</p>
-      <div class="actions">
-        <a class="button main" href={localePath(lang, '/mods')}>{s.home.modsCta}</a>
-        <a class="button" href={localePath(lang, '/mods/ai')}>{s.home.aiCta}</a>
+  <section class="section white">
+    <div class="wrap">
+      <div class="section-head"><div><h2>{s.mapsTitle}</h2><p>{s.mapsText}</p></div></div>
+      <div class="row">
+        <article class="feature wide">
+          <img src="/images/map-brazil.webp" alt={s.brazil.alt} width="850" height="700" loading="lazy" />
+          <div>
+            <div class="name"><h3>{s.brazil.name}</h3><span class="pill dev">{s.inDev}</span></div>
+            <p class="small muted">{s.brazil.meta}</p>
+            <p>{s.brazil.text}</p>
+            <p>{s.brazil.more}</p>
+          </div>
+        </article>
+        <a class="dashed narrow" href="/docs"><span class="title">{s.ownMap.title}</span><span class="muted">{s.ownMap.text}</span></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="section-head"><div><h2>{s.carsTitle}</h2><p>{s.carsText}</p></div></div>
+      <div class="row">
+        <article class="feature wide">
+          <img class="contain" src="/images/valente-sl-1977.webp" alt={s.valente.alt} width="740" height="410" loading="lazy" />
+          <div>
+            <div class="name"><h3>{s.valente.name}</h3><span class="pill dev">{s.inDev}</span></div>
+            <p class="small muted">{s.valente.meta}</p>
+            <p>{s.valente.text}</p>
+          </div>
+        </article>
+        <div class="dashed narrow"><span class="title">{s.moreCars.title}</span><span class="muted">{s.moreCars.text}</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section white">
+    <div class="wrap">
+      <div class="section-head">
+        <div><h2>{s.workshopTitle}</h2><p>{s.workshopText}</p></div>
+        <a href={links.workshop} target="_blank" rel="noopener"><strong>{s.workshopAll}</strong></a>
+      </div>
+      {workshop.length > 0 && (
+        <ul class="grid workshop" style="--min: 220px">
+          {workshop.map((item) => (
+            <li>
+              <a href={`https://steamcommunity.com/sharedfiles/filedetails/?id=${item.id}`} target="_blank" rel="noopener">
+                <img src={item.preview} alt="" loading="lazy" width="640" height="360" />
+                <strong>{item.title}</strong>
+              </a>
+              <span class="small muted">{number.format(item.subscriptions)} {s.subscribers}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="section-head">
+        <div><h2>{s.docsTitle}</h2><p>{s.docsText}</p></div>
+        <p class="small muted">Mod Creator: Unity 6.7 LTS (6000.7.0f1)</p>
+      </div>
+      <div class="grid" style="--min: 300px">
+        {topics.map((topic) => (
+          <a class="card" href={topic.href}><span class="title">{topic.title}</span><span class="text">{topic.text}</span></a>
+        ))}
       </div>
     </div>
   </section>
 </Base>
 
 <style>
-  .hero { padding-block: clamp(2.5rem, 6vw, 4.5rem) clamp(3rem, 7vw, 5rem); display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(2rem, 4vw, 3rem); }
-  .hero-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(2rem, 4vw, 3.5rem); align-items: start; }
-  .hero-text { display: grid; gap: 1.2rem; }
-  .hero-text h1 { font-size: var(--step-3); }
-  .hero-text .actions { margin-top: 0.6rem; }
-  .note { max-width: 40ch; }
-  @media (max-width: 900px) { .hero-grid { grid-template-columns: 1fr; } }
-  .mods { display: grid; gap: 1.2rem; }
-  .mods h2 { max-width: 20ch; }
+  .hero { display: flex; flex-wrap: wrap; gap: 48px; align-items: center; padding-block: 48px 40px; }
+  .hero-text { flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
+  .hero-logo { width: 100%; max-width: 440px; height: auto; }
+  .hero-text h1 { font-size: clamp(2rem, 3.6vw, 2.8rem); line-height: 1.08; }
+  .hero-video { flex: 1 1 520px; min-width: 0; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .shots { padding-bottom: 48px; display: flex; flex-direction: column; gap: 10px; }
+  .shots ul, .workshop { list-style: none; margin: 0; padding: 0; }
+  .shots img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; background: #dfe2e8; }
+  .shots a:hover img { outline: 2px solid var(--navy); }
+  .row { display: flex; flex-wrap: wrap; gap: 20px; }
+  .wide { flex: 2 1 520px; min-width: 0; }
+  .narrow { flex: 1 1 280px; min-width: 0; }
+  .workshop li { display: flex; flex-direction: column; gap: 6px; }
+  .workshop a { display: flex; flex-direction: column; gap: 8px; color: var(--ink); text-decoration: none; }
+  .workshop img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; background: #dfe2e8; }
 </style>
