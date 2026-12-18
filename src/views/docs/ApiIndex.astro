@@ -1,0 +1,27 @@
+---
+import Docs from '../../layouts/Docs.astro';
+import { getDocs } from '../../lib/docs';
+import { localePath, type Lang } from '../../i18n/strings';
+import { docsText } from '../../i18n/docs';
+
+interface Props { lang: Lang; }
+const { lang } = Astro.props;
+const d = docsText(lang);
+const docs = await getDocs();
+const systems = docs?.systems ?? [];
+const total = systems.reduce((n, s) => n + s.types.length, 0);
+const version = docs?.gameVersion ? d.apiVersion(docs.gameVersion, docs.apiVersion) : '';
+---
+<Docs lang={lang} title={d.api} path="/docs/api" current="api" crumbs={[{ label: d.docs, href: '/docs' }, { label: d.api }]}>
+  <h1>{d.api}</h1>
+  <p class="lead">{d.apiLead(total, version)}</p>
+  {d.apiCommentsNote && <p class="small muted">{d.apiCommentsNote}</p>}
+  <div class="grid" style="--min: 240px">
+    {systems.map((s) => (
+      <a class="card" href={localePath(lang, `/docs/api/${s.slug}`)}>
+        <span class="title">{s.title}</span>
+        <span class="text">{s.types.length} {d.types}: {s.types.slice(0, 4).map((t) => t.shortName).join(', ')}{s.types.length > 4 ? '...' : ''}</span>
+      </a>
+    ))}
+  </div>
+</Docs>

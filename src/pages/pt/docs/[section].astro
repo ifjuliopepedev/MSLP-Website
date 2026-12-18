@@ -1,0 +1,15 @@
+---
+import Section from '../../../views/docs/Section.astro';
+import { getDocs, type GuideSection } from '../../../lib/docs';
+
+export async function getStaticPaths() {
+  const guide = (await getDocs())?.guide ?? [];
+  return guide.map((section, i) => ({
+    params: { section: section.slug },
+    props: { section, prev: guide[i - 1] ?? null, next: guide[i + 1] ?? null },
+  }));
+}
+
+interface Props { section: GuideSection; prev: GuideSection | null; next: GuideSection | null; }
+---
+<Section lang="pt" {...Astro.props} />

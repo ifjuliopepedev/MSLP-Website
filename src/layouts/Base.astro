@@ -8,7 +8,6 @@ interface Props { lang: Lang; path: string; active: 'game' | 'mods' | 'docs'; ti
 const { lang, path, active, title, description } = Astro.props;
 const s = t(lang);
 const fullTitle = title ? `${title} | My Sleeper` : 'My Sleeper';
-const docs = path.startsWith('/docs');
 ---
 <!doctype html>
 <html lang={lang === 'pt' ? 'pt-BR' : 'en'}>
@@ -17,9 +16,9 @@ const docs = path.startsWith('/docs');
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
     <meta name="description" content={description ?? s.meta.description} />
-    <link rel="canonical" href={new URL(path, Astro.site)} />
-    {!docs && <link rel="alternate" hreflang="en" href={new URL(localePath('en', path), Astro.site)} />}
-    {!docs && <link rel="alternate" hreflang="pt-BR" href={new URL(localePath('pt', path), Astro.site)} />}
+    <link rel="canonical" href={new URL(localePath(lang, path), Astro.site)} />
+    <link rel="alternate" hreflang="en" href={new URL(localePath('en', path), Astro.site)} />
+    <link rel="alternate" hreflang="pt-BR" href={new URL(localePath('pt', path), Astro.site)} />
     <link rel="icon" href="/favicon.png" type="image/png" />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description ?? s.meta.description} />

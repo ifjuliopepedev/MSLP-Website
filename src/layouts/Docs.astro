@@ -1,53 +1,59 @@
 ---
 import Base from './Base.astro';
-import { getDocs, typeUrl } from '../lib/docs';
+import { getDocs, typeUrl, localizedGuide } from '../lib/docs';
 import { UNITY_VERSION } from '../config';
+import { localePath, type Lang } from '../i18n/strings';
+import { docsText } from '../i18n/docs';
 
 interface Props {
+  lang: Lang;
   title: string;
   description?: string;
-  path: string;
+  path: string;                          // English path; the Portuguese one gets /pt in front
   current: string;                       // "start", a guide slug, "api", "system:<slug>" or "type:<name>"
   system?: string;                       // open system in the menu
   crumbs?: { label: string; href?: string }[];
   toc?: { id: string; text: string }[];
 }
-const { title, description, path, current, system, crumbs = [], toc = [] } = Astro.props;
+const { lang, title, description, path, current, system, crumbs = [], toc = [] } = Astro.props;
 const docs = await getDocs();
+const guide = localizedGuide(docs, lang);
+const d = docsText(lang);
+const href = (p: string) => localePath(lang, p);
 const isOn = (key: string) => key === current;
 ---
-<Base lang="en" path={path} active="docs" title={title} description={description}>
+<Base lang={lang} path={path} active="docs" title={title} description={description}>
   <div class="docs wrap">
     <aside class="side">
-      <div class="search" data-search>
-        <label for="doc-search">Search the docs</label>
+      <div class="search" data-search data-prefix={lang === 'pt' ? '/pt' : ''} data-empty={d.searchEmpty}>
+        <label for="doc-search">{d.search}</label>
         <input id="doc-search" type="search" placeholder="ItemData, SpawnItem, Wallet..." autocomplete="off" />
         <ul class="results" hidden></ul>
       </div>
-      <p class="unity">Mod Creator for <strong>{UNITY_VERSION.name}</strong> ({UNITY_VERSION.build})</p>
+      <p class="unity">{d.unity} <strong>{UNITY_VERSION.name}</strong> ({UNITY_VERSION.build})</p>
       <details class="menu" open>
-        <summary>Documentation menu</summary>
+        <summary>{d.menu}</summary>
         <nav aria-label="Documentation">
           <div class="group">
-            <p class="group-title">Getting started</p>
-            <ul><li><a href="/docs" aria-current={isOn('start') ? 'page' : undefined}>Install and first mod</a></li></ul>
+            <p class="group-title">{d.start}</p>
+            <ul><li><a href={href('/docs')} aria-current={isOn('start') ? 'page' : undefined}>{d.startLink}</a></li></ul>
           </div>
           {docs && (
             <div class="group">
-              <p class="group-title">Guide</p>
-              <ul>{docs.guide.map((g) => <li><a href={`/docs/${g.slug}`} aria-current={isOn(g.slug) ? 'page' : undefined}>{g.title.replace(/\s*\(.*\)/, '')}</a></li>)}</ul>
+              <p class="group-title">{d.guide}</p>
+              <ul>{guide.map((g) => <li><a href={href(`/docs/${g.slug}`)} aria-current={isOn(g.slug) ? 'page' : undefined}>{g.title.replace(/\s*\(.*\)/, '')}</a></li>)}</ul>
             </div>
           )}
           {docs && (
             <div class="group">
-              <p class="group-title"><a href="/docs/api" aria-current={isOn('api') ? 'page' : undefined}>API reference</a></p>
+              <p class="group-title"><a href={href('/docs/api')} aria-current={isOn('api') ? 'page' : undefined}>{d.api}</a></p>
               <ul>
                 {docs.systems.map((s) => (
                   <li>
-                    <a href={`/docs/api/${s.slug}`} aria-current={isOn('system:' + s.slug) ? 'page' : undefined}>{s.title}</a>
+                    <a href={href(`/docs/api/${s.slug}`)} aria-current={isOn('system:' + s.slug) ? 'page' : undefined}>{s.title}</a>
                     {system === s.slug && (
                       <ul class="types">
-                        {s.types.map((tp) => <li><a href={typeUrl(tp)} aria-current={isOn('type:' + tp.name) ? 'page' : undefined}>{tp.shortName}</a></li>)}
+                        {s.types.map((tp) => <li><a href={href(typeUrl(tp))} aria-current={isOn('type:' + tp.name) ? 'page' : undefined}>{tp.shortName}</a></li>)}
                       </ul>
                     )}
                   </li>
@@ -56,8 +62,8 @@ const isOn = (key: string) => key === current;
             </div>
           )}
           <div class="group">
-            <p class="group-title">AI</p>
-            <ul><li><a href="/mods#ai">Make mods with AI</a></li></ul>
+            <p class="group-title">{d.ai}</p>
+            <ul><li><a href={href('/mods') + '#ai'}>{d.aiLink}</a></li></ul>
           </div>
         </nav>
       </details>
@@ -66,16 +72,16 @@ const isOn = (key: string) => key === current;
     <article class="content">
       {crumbs.length > 0 && (
         <p class="crumbs small">
-          {crumbs.map((c, i) => <>{i > 0 && ' / '}{c.href ? <a href={c.href}>{c.label}</a> : <span>{c.label}</span>}</>)}
+          {crumbs.map((c, i) => <>{i > 0 && ' / '}{c.href ? <a href={href(c.href)}>{c.label}</a> : <span>{c.label}</span>}</>)}
         </p>
       )}
-      {!docs && <p class="missing">The documentation could not be loaded in this build. It comes from the ai-docs folder of the Mod Creator repository.</p>}
+      {!docs && <p class="missing">{d.missing}</p>}
       <slot />
     </article>
 
     {toc.length > 1 && (
       <aside class="toc">
-        <p>On this page</p>
+        <p>{d.onPage}</p>
         <ul>{toc.map((h) => <li><a href={`#${h.id}`}>{h.text}</a></li>)}</ul>
       </aside>
     )}
@@ -87,10 +93,11 @@ const isOn = (key: string) => key === current;
   if (window.matchMedia('(max-width: 900px)').matches) document.querySelector('.docs .menu')?.removeAttribute('open');
 
   // Search: the index loads on first use
-  type Entry = { n: string; k: string; u: string; d?: string };
+  type Entry = { n: string; k: string; u: string; p?: string };
   const box = document.querySelector<HTMLElement>('[data-search]');
   const input = box?.querySelector('input');
   const list = box?.querySelector('ul');
+  const prefix = box?.dataset.prefix ?? '';
   let entries: Entry[] | null = null;
 
   async function load() {
@@ -105,7 +112,7 @@ const isOn = (key: string) => key === current;
     if (q.length < 2) { list.hidden = true; return; }
     const scored = entries
       .map((e) => {
-        const name = e.n.toLowerCase();
+        const name = (prefix && e.p ? e.p : e.n).toLowerCase();
         const last = name.split('.').pop() ?? name;
         const score = last === q ? 0 : last.startsWith(q) ? 1 : name.includes(q) ? 2 : -1;
         return { e, score };
@@ -116,9 +123,9 @@ const isOn = (key: string) => key === current;
     for (const { e } of scored) {
       const li = document.createElement('li');
       const a = document.createElement('a');
-      a.href = e.u;
+      a.href = prefix + e.u;
       const name = document.createElement('span');
-      name.textContent = e.n;
+      name.textContent = prefix && e.p ? e.p : e.n;
       const kind = document.createElement('small');
       kind.textContent = e.k;
       a.append(name, kind);
@@ -128,7 +135,7 @@ const isOn = (key: string) => key === current;
     if (!scored.length) {
       const li = document.createElement('li');
       li.className = 'none';
-      li.textContent = 'Nothing found. Try a class or method name.';
+      li.textContent = box?.dataset.empty ?? '';
       list.append(li);
     }
     list.hidden = false;

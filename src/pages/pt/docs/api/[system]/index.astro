@@ -1,0 +1,11 @@
+---
+import System from '../../../../../views/docs/System.astro';
+import { getDocs, type SystemDoc } from '../../../../../lib/docs';
+
+export async function getStaticPaths() {
+  return ((await getDocs())?.systems ?? []).map((system) => ({ params: { system: system.slug }, props: { system } }));
+}
+
+interface Props { system: SystemDoc; }
+---
+<System lang="pt" system={Astro.props.system} />

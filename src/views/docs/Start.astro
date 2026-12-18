@@ -1,0 +1,48 @@
+---
+import Docs from '../../layouts/Docs.astro';
+import Icon from '../../components/Icon.astro';
+import { getDocs, localizedGuide } from '../../lib/docs';
+import { links, UNITY_VERSION } from '../../config';
+import { localePath, type Lang } from '../../i18n/strings';
+import { docsText } from '../../i18n/docs';
+
+interface Props { lang: Lang; }
+const { lang } = Astro.props;
+const d = docsText(lang);
+const p = d.startPage;
+const next = localizedGuide(await getDocs(), lang);
+const toc = [
+  { id: 'requirements', text: p.requirements },
+  { id: 'install', text: p.install },
+  { id: 'next', text: p.whereNext },
+];
+---
+<Docs lang={lang} title={d.start} path="/docs" current="start" toc={toc} crumbs={[{ label: d.docs }]} description={p.description}>
+  <h1>{d.start}</h1>
+  <p class="lead">{p.lead}</p>
+
+  <h2 id="requirements">{p.requirements}</h2>
+  <ul>
+    <li><strong>{UNITY_VERSION.name} ({UNITY_VERSION.build})</strong>, {p.reqUnity}</li>
+    <li>{p.reqCreator}</li>
+    <li>{p.reqGame}</li>
+  </ul>
+
+  <h2 id="install">{p.install}</h2>
+  <ol>
+    <li>{p.step1} <strong>{UNITY_VERSION.name} ({UNITY_VERSION.build})</strong>.</li>
+    <li set:html={p.step2.replace('{url}', links.modCreator)} />
+    <li set:html={p.step3} />
+    <li set:html={p.step4} />
+    <li set:html={p.step5} />
+  </ol>
+  <p><a class="button primary" href={links.modCreator} target="_blank" rel="noopener"><Icon name="github" />{p.github}</a></p>
+
+  <h2 id="next">{p.whereNext}</h2>
+  <div class="grid" style="--min: 240px">
+    {next.slice(0, 6).map((g) => (
+      <a class="card" href={localePath(lang, `/docs/${g.slug}`)}><span class="title">{g.title.replace(/\s*\(.*\)/, '')}</span></a>
+    ))}
+    <a class="card" href={localePath(lang, '/docs/api')}><span class="title">{d.api}</span><span class="text">{p.apiCard}</span></a>
+  </div>
+</Docs>

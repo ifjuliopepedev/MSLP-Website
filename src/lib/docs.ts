@@ -276,6 +276,43 @@ export const memberGroups: { kind: MemberKind; title: string }[] = [
   { kind: 'method', title: 'Methods' },
 ];
 
+// ── Guide in a language ──────────────────────────────────────────────────────────────────────────────
+
+export interface LocalizedSection extends GuideSection {
+  translated: boolean;
+}
+
+// Portuguese pages live in src/content/docs-pt/<slug>.md (first line "# Title"). Their markers take the generated
+// parts of the English page: "<!-- en:code -->" the next code block, "<!-- en:lists -->" its lists and bold rules.
+const ptPages = import.meta.glob('../content/docs-pt/*.md', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+
+export function localizeSection(section: GuideSection, lang: 'en' | 'pt'): LocalizedSection {
+  if (lang === 'en') return { ...section, translated: true };
+  const raw = ptPages[`../content/docs-pt/${section.slug}.md`];
+  if (!raw) return { ...section, translated: false };
+
+  const text = raw.replace(/\r/g, '');
+  const titleMatch = text.match(/^#\s+(.+)$/m);
+  let markdown = titleMatch ? text.slice(text.indexOf(titleMatch[0]) + titleMatch[0].length).trim() : text.trim();
+
+  const codeBlocks = section.markdown.match(/^```[\s\S]*?^```/gm) ?? [];
+  let next = 0;
+  markdown = markdown.replace(/<!--\s*en:code\s*-->/g, () => codeBlocks[next++] ?? '');
+
+  const lists = section.markdown
+    .split(/\n\s*\n/)
+    .filter((paragraph) => /^(- |\*\*)/.test(paragraph.trim()))
+    .map((paragraph) => paragraph.trim())
+    .join('\n\n');
+  markdown = markdown.replace(/<!--\s*en:lists\s*-->/g, () => lists);
+
+  return { ...section, title: titleMatch ? titleMatch[1].trim() : section.title, markdown, translated: true };
+}
+
+export function localizedGuide(docs: Docs | null, lang: 'en' | 'pt'): LocalizedSection[] {
+  return (docs?.guide ?? []).map((s) => localizeSection(s, lang));
+}
+
 export function typeUrl(type: TypeDoc): string {
   return `/docs/api/${type.system.slug}/${type.slug}`;
 }

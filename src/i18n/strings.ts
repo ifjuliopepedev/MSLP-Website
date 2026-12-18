@@ -1,4 +1,4 @@
-// Site copy in both languages. The documentation itself is in English (generated from the game).
+// Site copy in both languages. Docs pages: src/i18n/docs.ts and src/content/docs-pt (the API stays in English).
 export type Lang = 'en' | 'pt';
 
 const en = {
@@ -133,8 +133,8 @@ const pt: typeof en = {
 
 export const t = (lang: Lang) => (lang === 'pt' ? pt : en);
 
-// "/mods" in a language: "/mods" or "/pt/mods". Docs exist in English only.
+// "/mods" in a language: "/mods" or "/pt/mods"
 export function localePath(lang: Lang, path: string): string {
-  if (lang === 'en' || path.startsWith('/docs') || path.startsWith('#')) return path;
+  if (lang === 'en' || path.startsWith('#') || path.startsWith('http')) return path;
   return path === '/' ? '/pt/' : `/pt${path}`;
 }

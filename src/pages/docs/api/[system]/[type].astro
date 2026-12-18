@@ -1,93 +1,12 @@
 ---
-import Docs from '../../../../layouts/Docs.astro';
-import { getDocs, memberGroups, typeUrl, type TypeDoc, type Member } from '../../../../lib/docs';
-import { highlight } from '../../../../lib/markdown';
+import Type from '../../../../views/docs/Type.astro';
+import { getDocs, type TypeDoc } from '../../../../lib/docs';
 
 export async function getStaticPaths() {
-  const docs = await getDocs();
-  return (docs?.systems ?? []).flatMap((system) =>
+  return ((await getDocs())?.systems ?? []).flatMap((system) =>
     system.types.map((type) => ({ params: { system: system.slug, type: type.slug }, props: { type } })));
 }
 
 interface Props { type: TypeDoc; }
-const { type } = Astro.props;
-const docs = await getDocs();
-
-// Type names in signatures become links (only names that point to one type)
-const byName = new Map<string, string | null>();
-for (const s of docs?.systems ?? []) for (const t of s.types) byName.set(t.shortName, byName.has(t.shortName) ? null : typeUrl(t));
-const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const linkTypes = (sig: string) =>
-  escape(sig).replace(/\b([A-Z][A-Za-z0-9_]{2,})\b/g, (m) => {
-    const url = byName.get(m);
-    return url && m !== type.shortName ? `<a href="${url}">${m}</a>` : m;
-  });
-
-const groups = memberGroups
-  .map((g) => ({ ...g, members: type.members.filter((m) => m.kind === g.kind) }))
-  .filter((g) => g.members.length > 0);
-const toc = [
-  ...(type.summary.length ? [] : []),
-  ...groups.map((g) => ({ id: g.kind, text: g.title })),
-  { id: 'source', text: 'Full declaration' },
-];
-const declaration = await highlight(type.declaration);
-const source = await highlight(type.code);
-const described = type.members.filter((m) => m.description.length).length;
-const anchor = (m: Member) => `${m.kind}-${m.name}`.toLowerCase();
 ---
-<Docs title={`${type.shortName} (${type.system.title})`} path={typeUrl(type)} current={'type:' + type.name} system={type.system.slug} toc={toc}
-  description={type.summary[0]}
-  crumbs={[{ label: 'Docs', href: '/docs' }, { label: 'API reference', href: '/docs/api' }, { label: type.system.title, href: `/docs/api/${type.system.slug}` }, { label: type.shortName }]}>
-  <div class="title">
-    <h1>{type.shortName}</h1>
-    <span class="pill kind">{type.kind}</span>
-    {type.members.some((m) => m.name === 'Instance' && m.isStatic) && <span class="pill kind">singleton</span>}
-  </div>
-  <div set:html={declaration} />
-  {type.summary.length > 0
-    ? <div class="summary">{type.summary.map((line) => <p>{line}</p>)}</div>
-    : <p class="muted">No description in the game source yet.</p>}
-  <p class="meta small muted">
-    {type.namespace && <span>Namespace <code>{type.namespace}</code></span>}
-    <span>Source <code>{type.source}</code></span>
-    {type.nested.length > 0 && <span>Nested: {type.nested.join(', ')}</span>}
-    {type.members.length > 0 && <span>{described} of {type.members.length} members described</span>}
-  </p>
-
-  {groups.map((g) => (
-    <section>
-      <h2 id={g.kind}>{g.title}</h2>
-      <ul class="members">
-        {g.members.map((m) => (
-          <li id={anchor(m)}>
-            <code class="sig" set:html={linkTypes(m.signature)} />
-            {m.description.length
-              ? <div class="desc">{m.description.map((d) => <p>{d}</p>)}</div>
-              : <p class="desc none">No description in the game source yet.</p>}
-          </li>
-        ))}
-      </ul>
-    </section>
-  ))}
-
-  <h2 id="source">Full declaration</h2>
-  <details>
-    <summary>Show the whole {type.kind} as C#</summary>
-    <div set:html={source} />
-  </details>
-</Docs>
-
-<style>
-  .title { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-  .summary { display: flex; flex-direction: column; gap: 4px; font-size: 1.1rem; }
-  .meta { display: flex; flex-wrap: wrap; gap: 6px 20px; }
-  .members { list-style: none; padding: 0 !important; margin: 0; display: flex; flex-direction: column; gap: 0 !important; }
-  .members li { padding: 14px 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; scroll-margin-top: 16px; }
-  .sig { display: block; background: none !important; padding: 0 !important; font-size: 14px; color: var(--navy); font-weight: 500; overflow-wrap: anywhere; }
-  .sig :global(a) { color: var(--red); text-decoration: none; }
-  .sig :global(a:hover) { text-decoration: underline; }
-  .desc { font-size: 15px; display: flex; flex-direction: column; gap: 2px; }
-  .desc.none { color: var(--muted); font-style: italic; }
-  details summary { cursor: pointer; font-weight: 600; color: var(--navy); margin-bottom: 10px; }
-</style>
+<Type lang="en" type={Astro.props.type} />

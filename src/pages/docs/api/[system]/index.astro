@@ -1,39 +1,11 @@
 ---
-import Docs from '../../../../layouts/Docs.astro';
-import { getDocs, typeUrl, type SystemDoc } from '../../../../lib/docs';
-import { renderMarkdown } from '../../../../lib/markdown';
+import System from '../../../../views/docs/System.astro';
+import { getDocs, type SystemDoc } from '../../../../lib/docs';
 
 export async function getStaticPaths() {
-  const docs = await getDocs();
-  return (docs?.systems ?? []).map((system) => ({ params: { system: system.slug }, props: { system } }));
+  return ((await getDocs())?.systems ?? []).map((system) => ({ params: { system: system.slug }, props: { system } }));
 }
 
 interface Props { system: SystemDoc; }
-const { system } = Astro.props;
-const intro = system.intro ? (await renderMarkdown(system.intro)).html : '';
 ---
-<Docs title={`${system.title} API`} path={`/docs/api/${system.slug}`} current={'system:' + system.slug} system={system.slug}
-  crumbs={[{ label: 'Docs', href: '/docs' }, { label: 'API reference', href: '/docs/api' }, { label: system.title }]}>
-  <h1>{system.title}</h1>
-  {intro && <div class="intro" set:html={intro} />}
-  <div class="table">
-    <table>
-      <thead><tr><th>Type</th><th>Kind</th><th>Description</th></tr></thead>
-      <tbody>
-        {system.types.map((t) => (
-          <tr>
-            <td><a href={typeUrl(t)}><code>{t.shortName}</code></a>{t.namespace && <div class="small muted">{t.namespace}</div>}</td>
-            <td>{t.kind}</td>
-            <td>{t.summary[0] ?? <span class="muted">No description yet.</span>}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  </div>
-</Docs>
-
-<style>
-  .intro { display: flex; flex-direction: column; gap: 12px; }
-  .table table { display: table; }
-  td code { white-space: nowrap; }
-</style>
+<System lang="en" system={Astro.props.system} />

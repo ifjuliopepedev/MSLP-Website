@@ -1,0 +1,90 @@
+---
+import Docs from '../../layouts/Docs.astro';
+import { getDocs, memberGroups, typeUrl, type TypeDoc, type Member } from '../../lib/docs';
+import { highlight } from '../../lib/markdown';
+import { localePath, type Lang } from '../../i18n/strings';
+import { docsText } from '../../i18n/docs';
+
+interface Props { lang: Lang; type: TypeDoc; }
+const { lang, type } = Astro.props;
+const d = docsText(lang);
+const href = (p: string) => localePath(lang, p);
+const docs = await getDocs();
+
+// Type names in signatures become links (only names that point to one type)
+const byName = new Map<string, string | null>();
+for (const s of docs?.systems ?? []) for (const t of s.types) byName.set(t.shortName, byName.has(t.shortName) ? null : href(typeUrl(t)));
+const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const linkTypes = (sig: string) =>
+  escape(sig).replace(/\b([A-Z][A-Za-z0-9_]{2,})\b/g, (m) => {
+    const url = byName.get(m);
+    return url && m !== type.shortName ? `<a href="${url}">${m}</a>` : m;
+  });
+
+const groups = memberGroups
+  .map((g) => ({ ...g, title: d.groups[g.kind], members: type.members.filter((m) => m.kind === g.kind) }))
+  .filter((g) => g.members.length > 0);
+const toc = [
+  ...groups.map((g) => ({ id: g.kind, text: g.title })),
+  { id: 'source', text: d.fullDeclaration },
+];
+const declaration = await highlight(type.declaration);
+const source = await highlight(type.code);
+const described = type.members.filter((m) => m.description.length).length;
+const anchor = (m: Member) => `${m.kind}-${m.name}`.toLowerCase();
+---
+<Docs lang={lang} title={`${type.shortName} (${type.system.title})`} path={typeUrl(type)} current={'type:' + type.name} system={type.system.slug} toc={toc}
+  description={type.summary[0]}
+  crumbs={[{ label: d.docs, href: '/docs' }, { label: d.api, href: '/docs/api' }, { label: type.system.title, href: `/docs/api/${type.system.slug}` }, { label: type.shortName }]}>
+  <div class="title">
+    <h1>{type.shortName}</h1>
+    <span class="pill kind">{type.kind}</span>
+    {type.members.some((m) => m.name === 'Instance' && m.isStatic) && <span class="pill kind">singleton</span>}
+  </div>
+  <div set:html={declaration} />
+  {type.summary.length > 0
+    ? <div class="summary">{type.summary.map((line) => <p>{line}</p>)}</div>
+    : <p class="muted">{d.noDescription}</p>}
+  <p class="meta small muted">
+    {type.namespace && <span>{d.namespace} <code>{type.namespace}</code></span>}
+    <span>{d.source} <code>{type.source}</code></span>
+    {type.nested.length > 0 && <span>{d.nested}: {type.nested.join(', ')}</span>}
+    {type.members.length > 0 && <span>{d.described(described, type.members.length)}</span>}
+  </p>
+
+  {groups.map((g) => (
+    <section>
+      <h2 id={g.kind}>{g.title}</h2>
+      <ul class="members">
+        {g.members.map((m) => (
+          <li id={anchor(m)}>
+            <code class="sig" set:html={linkTypes(m.signature)} />
+            {m.description.length
+              ? <div class="desc">{m.description.map((d) => <p>{d}</p>)}</div>
+              : <p class="desc none">{d.noDescription}</p>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+
+  <h2 id="source">{d.fullDeclaration}</h2>
+  <details>
+    <summary>{d.showWhole(type.kind)}</summary>
+    <div set:html={source} />
+  </details>
+</Docs>
+
+<style>
+  .title { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .summary { display: flex; flex-direction: column; gap: 4px; font-size: 1.1rem; }
+  .meta { display: flex; flex-wrap: wrap; gap: 6px 20px; }
+  .members { list-style: none; padding: 0 !important; margin: 0; display: flex; flex-direction: column; gap: 0 !important; }
+  .members li { padding: 14px 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; scroll-margin-top: 16px; }
+  .sig { display: block; background: none !important; padding: 0 !important; font-size: 14px; color: var(--navy); font-weight: 500; overflow-wrap: anywhere; }
+  .sig :global(a) { color: var(--red); text-decoration: none; }
+  .sig :global(a:hover) { text-decoration: underline; }
+  .desc { font-size: 15px; display: flex; flex-direction: column; gap: 2px; }
+  .desc.none { color: var(--muted); font-style: italic; }
+  details summary { cursor: pointer; font-weight: 600; color: var(--navy); margin-bottom: 10px; }
+</style>

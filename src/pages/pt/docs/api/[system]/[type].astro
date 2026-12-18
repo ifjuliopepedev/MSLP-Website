@@ -1,0 +1,12 @@
+---
+import Type from '../../../../../views/docs/Type.astro';
+import { getDocs, type TypeDoc } from '../../../../../lib/docs';
+
+export async function getStaticPaths() {
+  return ((await getDocs())?.systems ?? []).flatMap((system) =>
+    system.types.map((type) => ({ params: { system: system.slug, type: type.slug }, props: { type } })));
+}
+
+interface Props { type: TypeDoc; }
+---
+<Type lang="pt" type={Astro.props.type} />

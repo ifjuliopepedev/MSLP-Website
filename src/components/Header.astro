@@ -8,10 +8,9 @@ const other: Lang = lang === 'en' ? 'pt' : 'en';
 const nav = [
   { id: 'game', href: localePath(lang, '/'), label: s.game },
   { id: 'mods', href: localePath(lang, '/mods'), label: s.mods },
-  { id: 'docs', href: '/docs', label: s.docs },
+  { id: 'docs', href: localePath(lang, '/docs'), label: s.docs },
 ];
-// Docs are English only: the language link there goes to the other home
-const otherHref = path.startsWith('/docs') ? localePath(other, '/') : localePath(other, path);
+const otherHref = localePath(other, path);
 ---
 <header class="site-header">
   <div class="wrap">

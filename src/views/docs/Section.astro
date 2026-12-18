@@ -1,0 +1,36 @@
+---
+import Docs from '../../layouts/Docs.astro';
+import { localizeSection, type GuideSection } from '../../lib/docs';
+import { renderMarkdown } from '../../lib/markdown';
+import { localePath, type Lang } from '../../i18n/strings';
+import { docsText } from '../../i18n/docs';
+
+interface Props { lang: Lang; section: GuideSection; prev: GuideSection | null; next: GuideSection | null; }
+const { lang } = Astro.props;
+const section = localizeSection(Astro.props.section, lang);
+const prev = Astro.props.prev ? localizeSection(Astro.props.prev, lang) : null;
+const next = Astro.props.next ? localizeSection(Astro.props.next, lang) : null;
+const d = docsText(lang);
+const href = (p: string) => localePath(lang, p);
+const short = (t: string) => t.replace(/\s*\(.*\)/, '');
+const { html, headings } = await renderMarkdown(section.markdown);
+const title = short(section.title);
+---
+<Docs lang={lang} title={title} path={`/docs/${section.slug}`} current={section.slug} toc={headings}
+  crumbs={[{ label: d.docs, href: '/docs' }, { label: d.guide }, { label: title }]}>
+  <h1>{section.title}</h1>
+  {!section.translated && <p class="note small">{d.untranslated}</p>}
+  <div class="md" set:html={html} />
+  <nav class="pager" aria-label={d.guide}>
+    {prev ? <a href={href(`/docs/${prev.slug}`)}><span class="small muted">{d.previous}</span><strong>{short(prev.title)}</strong></a> : <a href={href('/docs')}><span class="small muted">{d.previous}</span><strong>{d.start}</strong></a>}
+    {next ? <a class="end" href={href(`/docs/${next.slug}`)}><span class="small muted">{d.next}</span><strong>{short(next.title)}</strong></a> : <a class="end" href={href('/docs/api')}><span class="small muted">{d.next}</span><strong>{d.api}</strong></a>}
+  </nav>
+</Docs>
+
+<style>
+  .md { display: flex; flex-direction: column; gap: 16px; }
+  .note { padding: 10px 14px; background: #fff4d6; border-radius: 6px; }
+  .pager { display: flex; justify-content: space-between; gap: 16px; padding-top: 18px; margin-top: 12px; border-top: 1px solid var(--line); }
+  .pager a { display: flex; flex-direction: column; text-decoration: none; }
+  .pager .end { align-items: end; text-align: right; }
+</style>

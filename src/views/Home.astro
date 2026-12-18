@@ -4,7 +4,7 @@ import SteamButton from '../components/SteamButton.astro';
 import Trailer from '../components/Trailer.astro';
 import { links } from '../config';
 import { getSteamApp, getWorkshopItems } from '../lib/steam';
-import { getDocs } from '../lib/docs';
+import { getDocs, localizedGuide } from '../lib/docs';
 import { t, localePath, type Lang } from '../i18n/strings';
 
 interface Props { lang: Lang; }
@@ -17,11 +17,11 @@ const docs = await getDocs();
 const number = new Intl.NumberFormat(lang === 'pt' ? 'pt-BR' : 'en-US');
 
 // Doc entry points: guide pages when published, plus the API reference
-const guide = docs?.guide ?? [];
+const guide = localizedGuide(docs, lang);
 const pick = (slug: string) => guide.find((g) => g.slug === slug);
 const topics = [
   { title: lang === 'pt' ? 'Começar' : 'Getting started', text: lang === 'pt' ? 'Instale a Unity 6.7 LTS, abra o Mod Creator e exporte seu primeiro mod.' : 'Install Unity 6.7 LTS, open the Mod Creator and export your first mod.', href: '/docs' },
-  { title: pick('script-kinds')?.title ?? 'Script kinds', text: 'ModBehaviour, ModMonoBehaviour and plain components.', href: '/docs/script-kinds' },
+  { title: pick('script-kinds')?.title ?? 'Script kinds', text: lang === 'pt' ? 'ModBehaviour, ModMonoBehaviour e componentes comuns.' : 'ModBehaviour, ModMonoBehaviour and plain components.', href: '/docs/script-kinds' },
   { title: pick('common-tasks')?.title ?? 'Common tasks', text: lang === 'pt' ? 'Jogador, dinheiro, tempo, itens, saves e idiomas.' : 'The player, money, time, items, saves and languages.', href: '/docs/common-tasks' },
   { title: pick('examples')?.title ?? 'Examples', text: lang === 'pt' ? 'Mods completos para copiar e adaptar.' : 'Complete mods to copy and adapt.', href: '/docs/examples' },
   { title: pick('security-rules')?.title.replace(/\s*\(.*\)/, '') ?? 'Security rules', text: lang === 'pt' ? 'O que o jogo bloqueia no código de um mod.' : 'What the game blocks in a mod\'s code.', href: '/docs/security-rules' },
@@ -36,7 +36,7 @@ const topics = [
       <p class="lead">{s.lead}</p>
       <div class="actions">
         <SteamButton lang={lang} />
-        <a class="button" href="/docs">{s.docs}</a>
+        <a class="button" href={localePath(lang, '/docs')}>{s.docs}</a>
       </div>
     </div>
     <div class="hero-video"><Trailer label={s.watch} /></div>
@@ -66,7 +66,7 @@ const topics = [
             <p>{s.brazil.more}</p>
           </div>
         </article>
-        <a class="dashed narrow" href="/docs"><span class="title">{s.ownMap.title}</span><span class="muted">{s.ownMap.text}</span></a>
+        <a class="dashed narrow" href={localePath(lang, '/docs')}><span class="title">{s.ownMap.title}</span><span class="muted">{s.ownMap.text}</span></a>
       </div>
     </div>
   </section>
@@ -118,7 +118,7 @@ const topics = [
       </div>
       <div class="grid" style="--min: 300px">
         {topics.map((topic) => (
-          <a class="card" href={topic.href}><span class="title">{topic.title}</span><span class="text">{topic.text}</span></a>
+          <a class="card" href={localePath(lang, topic.href)}><span class="title">{topic.title}</span><span class="text">{topic.text}</span></a>
         ))}
       </div>
     </div>
